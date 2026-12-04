@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "env": {
+    "DEEPSEEK_HARNESS_DATA_DIR": "${PLUGIN_DATA}"
+  },
+  "restart_policy": "always",
+  "display_name": "大肥鱼打工监视器",
+  "description": "Real-time cartoon Sidecar monitor for Antigravity ↔ DeepSeek Harness delegation.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "大肥鱼打工监视器",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "大肥鱼打工监视器"
+      }
+    ]
+  }
+}

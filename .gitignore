@@ -1,0 +1,16 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Local plugin runtime data & secrets (never commit!)
+plugin_data/
+config.json
+monitor-state.json
+.env
+.env.*
+
+# Logs & Node
+*.log
+node_modules/

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "antigravity-deepseek-harness",
+  "displayName": "DeepSeek Harness (猫猫奴役大肥鱼)",
+  "version": "1.0.0",
+  "description": "Zero-dependency Antigravity plugin that bridges local DeepSeek Harness (dsh headless) via MCP with a real-time cartoon Sidecar monitor panel and smart delegation skill.",
+  "license": "MIT",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "让大肥鱼帮我检查一下当前项目里的代码问题",
+    "用 deepseek_run 在当前工作区生成一份单元测试草稿",
+    "看看大肥鱼现在的状态和版本"
+  ]
+}

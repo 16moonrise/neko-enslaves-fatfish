@@ -1,0 +1,172 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Response, SidecarApp } from "sidecar_sdk";
+import { locateDsh, loadPluginConfig, resolveApiKey, resolveDefaultCwd } from "../../mcp/dsh-locate.mjs";
+import { createEmptyState } from "../../mcp/state-store.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");
+const SPRITES_DIR = path.join(PLUGIN_ROOT, "assets", "sprites");
+const UI_HTML_PATH = path.join(__dirname, "ui", "index.html");
+const UI_CSS_PATH = path.join(__dirname, "ui", "styles.css");
+
+const DATA_DIR =
+  process.env.DEEPSEEK_HARNESS_DATA_DIR ||
+  path.join(homedir(), ".gemini", "config", "plugin_data", "antigravity-deepseek-harness");
+
+mkdirSync(DATA_DIR, { recursive: true });
+
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate" };
+
+function readState() {
+  const p = path.join(DATA_DIR, "monitor-state.json");
+  try {
+    if (existsSync(p)) {
+      return { ...createEmptyState(), ...JSON.parse(readFileSync(p, "utf8")) };
+    }
+  } catch {
+    // ignore
+  }
+  return createEmptyState();
+}
+
+function getDiagnostics() {
+  const dsh = locateDsh(DATA_DIR);
+  const key = resolveApiKey(DATA_DIR);
+  const cfg = loadPluginConfig(DATA_DIR);
+  return {
+    dshFound: dsh.found,
+    dshPath: dsh.exePath,
+    dshSource: dsh.source,
+    apiKeyConfigured: key.configured,
+    apiKeySource: key.source,
+    defaultCwd: resolveDefaultCwd(DATA_DIR),
+    savedConfig: {
+      dshExe: cfg.dshExe || "",
+      defaultCwd: cfg.defaultCwd || "",
+      hasApiKey: Boolean(cfg.apiKey),
+    },
+  };
+}
+
+function serveSprite(filename, contentType) {
+  const full = path.join(SPRITES_DIR, filename);
+  if (!existsSync(full)) {
+    return new Response("Not found", { status: 404, contentType: "text/plain" });
+  }
+  return new Response(readFileSync(full), {
+    status: 200,
+    contentType,
+    headers: { "Cache-Control": "public, max-age=3600" },
+  });
+}
+
+const app = new SidecarApp();
+
+app.page("/", () => {
+  const html = readFileSync(UI_HTML_PATH, "utf8");
+  return new Response(html, {
+    contentType: "text/html; charset=utf-8",
+    headers: NO_STORE,
+  });
+});
+
+app.api(
+  "/styles.css",
+  () =>
+    new Response(readFileSync(UI_CSS_PATH, "utf8"), {
+      status: 200,
+      contentType: "text/css; charset=utf-8",
+      headers: NO_STORE,
+    }),
+  "GET"
+);
+
+app.api(
+  "/api/state",
+  () => {
+    const payload = {
+      ok: true,
+      now: new Date().toISOString(),
+      state: readState(),
+      diagnostics: getDiagnostics(),
+    };
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      headers: NO_STORE,
+    });
+  },
+  "GET"
+);
+
+app.api(
+  "/api/config",
+  (data) => {
+    try {
+      const body = data && typeof data === "object" ? data : {};
+      const existing = loadPluginConfig(DATA_DIR);
+      const next = { ...existing };
+      if (typeof body.dshExe === "string") next.dshExe = body.dshExe.trim();
+      if (typeof body.defaultCwd === "string") next.defaultCwd = body.defaultCwd.trim();
+      if (typeof body.apiKey === "string" && body.apiKey.trim()) {
+        next.apiKey = body.apiKey.trim();
+      }
+      if (body.clearApiKey === true) {
+        delete next.apiKey;
+      }
+      writeFileSync(path.join(DATA_DIR, "config.json"), JSON.stringify(next, null, 2), "utf8");
+      return new Response(JSON.stringify({ ok: true, diagnostics: getDiagnostics() }), {
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        headers: NO_STORE,
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ ok: false, error: String(err?.message || err) }), {
+        status: 500,
+        contentType: "application/json; charset=utf-8",
+        headers: NO_STORE,
+      });
+    }
+  },
+  "POST"
+);
+
+app.api(
+  "/api/clear-history",
+  () => {
+    const s = readState();
+    s.history = [];
+    if (s.status !== "running") {
+      s.status = "idle";
+      s.currentRun = null;
+    }
+    writeFileSync(path.join(DATA_DIR, "monitor-state.json"), JSON.stringify(s, null, 2), "utf8");
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      headers: NO_STORE,
+    });
+  },
+  "POST"
+);
+
+const SPRITE_ROUTES = [
+  ["fish-front.png", "image/png"],
+  ["fish-side.png", "image/png"],
+  ["cat-happy.jpg", "image/jpeg"],
+  ["cat-think.jpg", "image/jpeg"],
+  ["cat-good.jpg", "image/jpeg"],
+  ["cat-please.jpg", "image/jpeg"],
+  ["cat-cry.jpg", "image/jpeg"],
+  ["cat-smug.jpg", "image/jpeg"],
+  ["cat-sleep.jpg", "image/jpeg"],
+];
+
+for (const [file, mime] of SPRITE_ROUTES) {
+  app.api(`/sprites/${file}`, () => serveSprite(file, mime), "GET");
+}
+
+app.run();

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>大肥鱼打工监视器</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- 极简顶栏 -->
+    <header class="topbar">
+      <div id="status-pill" class="status-pill status-idle">
+        <span class="status-dot"></span>
+        <span id="status-label">摸鱼待命</span>
+      </div>
+      <div class="icon-actions">
+        <button id="btn-theme" class="icon-btn" title="切换深浅色">🌙</button>
+        <button id="btn-open-history" class="icon-btn" title="打工账单">📋 账单</button>
+        <button id="btn-open-settings" class="icon-btn" title="环境与设置">⚙️</button>
+      </div>
+    </header>
+
+    <!-- 默认常驻：极简猫猫 × 大肥鱼小舞台 -->
+    <section id="stage" class="stage">
+      <div class="actor">
+        <div id="cat-bubble" class="bubble bubble-cat">zzZ... 暂时没活，猫猫打个盹～</div>
+        <div class="avatar-wrap avatar-cat">
+          <img id="cat-sprite" alt="Gemini 猫猫" />
+        </div>
+        <div class="actor-name">Gemini 猫猫</div>
+      </div>
+
+      <div class="bridge">
+        <span id="bridge-tag">MCP</span>
+        <div class="bridge-line"></div>
+      </div>
+
+      <div class="actor">
+        <div id="fish-bubble" class="bubble bubble-fish">大肥鱼待命中，随时接单！</div>
+        <div class="avatar-wrap avatar-fish">
+          <img id="fish-sprite" alt="DeepSeek 大肥鱼" />
+        </div>
+        <div class="actor-name">DeepSeek 大肥鱼</div>
+      </div>
+    </section>
+
+    <!-- 底部极简摘要条 -->
+    <section class="summary-card">
+      <div id="summary-task" class="summary-task muted">暂无派单，在对话里喊猫猫派给大肥鱼即可～</div>
+      <div class="summary-footer">
+        <div class="metrics">
+          <span>⏱ <b id="meta-elapsed">0.0s</b></span>
+          <span>🪙 <b id="meta-tokens">0</b></span>
+        </div>
+        <button id="btn-open-live" class="btn-primary">展开详情 ↗</button>
+      </div>
+    </section>
+
+    <!-- 仅在环境异常时出现的紧凑提示条 -->
+    <div id="alert-banner" class="alert-banner hidden">
+      <span id="alert-text">检测到配置未就绪</span>
+      <button id="btn-fix-env" class="icon-btn">去配置</button>
+    </div>
+  </div>
+
+  <!-- 方案 A：面板内滑出式全屏浮层（展开看全部信息） -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden">
+    <div class="drawer" role="dialog" aria-label="详细信息">
+      <div class="drawer-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="live">实时直播</button>
+          <button class="tab-btn" data-tab="history">打工账单 (<span id="history-count">0</span>)</button>
+          <button class="tab-btn" data-tab="settings">设置</button>
+        </div>
+        <button id="btn-close-drawer" class="icon-btn" title="关闭">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tab 1: 实时直播 -->
+        <div id="tab-live">
+          <div class="section-label">当前派单</div>
+          <div id="live-task" class="code-box" style="max-height:90px;">暂无派单</div>
+
+          <div class="section-label" style="margin-top:10px;">实时输出</div>
+          <div id="live-output" class="code-box">等待大肥鱼输出...</div>
+
+          <div class="section-label" style="margin-top:10px;">事件流 (<span id="events-count">0</span>)</div>
+          <div id="live-events"></div>
+        </div>
+
+        <!-- Tab 2: 打工账单 -->
+        <div id="tab-history" class="hidden">
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <div id="stat-runs" class="stat-val">0</div>
+              <div class="stat-cap">总工单</div>
+            </div>
+            <div class="stat-tile">
+              <div id="stat-tokens" class="stat-val">0</div>
+              <div class="stat-cap">累计 Token</div>
+            </div>
+            <div class="stat-tile">
+              <div id="stat-duration" class="stat-val">0.0s</div>
+              <div class="stat-cap">累计耗时</div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+            <div class="section-label" style="margin:0;">历史记录（点击展开）</div>
+            <button id="btn-clear-history" class="icon-btn">清空历史</button>
+          </div>
+          <div id="history-list" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;"></div>
+        </div>
+
+        <!-- Tab 3: 环境与设置 -->
+        <div id="tab-settings" class="hidden">
+          <div class="section-label">环境诊断</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+            <div class="diag-row"><span>DeepSeek Harness</span><span id="diag-dsh">检测中...</span></div>
+            <div class="diag-row"><span>API Key 状态</span><span id="diag-key">检测中...</span></div>
+          </div>
+
+          <form id="config-form">
+            <div class="field">
+              <label for="inp-dsh-exe">DeepSeek Harness 路径（留空自动探测）</label>
+              <input id="inp-dsh-exe" type="text" placeholder="例如 C:\Program Files\DeepSeek Harness\DeepSeek Harness.exe" />
+            </div>
+            <div class="field">
+              <label for="inp-default-cwd">默认工作区目录</label>
+              <input id="inp-default-cwd" type="text" placeholder="例如 C:\Users\you\workspace" />
+            </div>
+            <div class="field">
+              <label for="inp-api-key">DEEPSEEK_API_KEY（仅存本地 plugin_data/config.json）</label>
+              <input id="inp-api-key" type="password" placeholder="sk-...（留空保持不变）" />
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="submit" class="btn-primary">保存设置</button>
+              <button id="btn-clear-key" type="button" class="icon-btn">清除 Key</button>
+              <span id="save-msg" style="font-size:11.5px;color:var(--ok);"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const fetcher = window.sidecar && typeof window.sidecar.fetch === "function"
+        ? window.sidecar.fetch.bind(window.sidecar)
+        : window.fetch.bind(window);
+
+      const $ = (id) => document.getElementById(id);
+      const spriteCache = new Map();
+      let latestState = null;
+      let pollTimer = null;
+      let configHydrated = false;
+      const expandedIds = new Set();
+
+      // Theme toggle (default dark to match Antigravity)
+      const savedTheme = localStorage.getItem("dsh-monitor-theme") || "dark";
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        $("btn-theme").textContent = theme === "light" ? "☀️" : "🌙";
+        localStorage.setItem("dsh-monitor-theme", theme);
+      }
+      applyTheme(savedTheme);
+      $("btn-theme").addEventListener("click", () => {
+        applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+      });
+
+      // Drawer control (Option A)
+      function openDrawer(tab) {
+        $("drawer-backdrop").classList.remove("hidden");
+        switchTab(tab || "live");
+      }
+      function closeDrawer() {
+        $("drawer-backdrop").classList.add("hidden");
+      }
+      function switchTab(tab) {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        ["live", "history", "settings"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== tab));
+      }
+
+      $("btn-open-live").addEventListener("click", () => openDrawer("live"));
+      $("btn-open-history").addEventListener("click", () => openDrawer("history"));
+      $("btn-open-settings").addEventListener("click", () => openDrawer("settings"));
+      $("btn-fix-env").addEventListener("click", () => openDrawer("settings"));
+      $("btn-close-drawer").addEventListener("click", closeDrawer);
+      $("drawer-backdrop").addEventListener("click", (e) => {
+        if (e.target === $("drawer-backdrop")) closeDrawer();
+      });
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.addEventListener("click", () => switchTab(b.dataset.tab));
+      });
+
+      async function loadSprite(imgEl, file) {
+        if (!imgEl || imgEl.dataset.file === file) return;
+        imgEl.dataset.file = file;
+        if (spriteCache.has(file)) {
+          imgEl.src = spriteCache.get(file);
+          return;
+        }
+        const url = "/sprites/" + file;
+        imgEl.onerror = async () => {
+          imgEl.onerror = null;
+          try {
+            const r = await fetcher(url);
+            if (!r.ok) return;
+            const obj = URL.createObjectURL(await r.blob());
+            spriteCache.set(file, obj);
+            imgEl.src = obj;
+          } catch {}
+        };
+        imgEl.src = url;
+      }
+
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const fmtNum = (n) => {
+        const v = Number(n || 0);
+        if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+        if (v >= 1e4) return (v / 1e3).toFixed(1) + "K";
+        return v.toLocaleString("en-US");
+      };
+      const fmtDur = (ms) => {
+        const s = Math.max(0, Number(ms || 0)) / 1000;
+        return s < 60 ? s.toFixed(1) + "s" : Math.floor(s / 60) + "m" + String(Math.floor(s % 60)).padStart(2, "0") + "s";
+      };
+      const fmtTime = (iso) => {
+        if (!iso) return "";
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      };
+
+      function pickView(state) {
+        const st = state?.status || "idle";
+        const run = state?.currentRun;
+        const ph = run?.phase || "idle";
+        if (st === "running") {
+          const map = {
+            connected: ["cat-please.jpg", "大肥鱼已就位，猫猫盯着呢～", "已进工作区，准备开工！"],
+            thinking: ["cat-think.jpg", "喵？大肥鱼在动脑子...", "第 " + (run?.turn || 1) + " 轮思考中..."],
+            tool: ["cat-think.jpg", "大肥鱼正在翻工具箱～", "执行步骤 #" + (run?.step || 1) + "..."],
+            writing: ["cat-happy.jpg", "好耶！大肥鱼正在输出！", "奋笔疾书中，马上交差～"],
+            finishing: ["cat-happy.jpg", "马上就要交差啦！", "整理最终结果中..."],
+          };
+          const [catFile, catText, fishText] = map[ph] || ["cat-please.jpg", "拜托啦~ 大肥鱼快干活！", "收到指令，热身中..."];
+          return { label: "正在打工", cls: "status-running", catFile, fishFile: "fish-side.png", catText, fishText };
+        }
+        if (st === "done") {
+          return {
+            label: "交差完成",
+            cls: "status-done",
+            catFile: (state?.stats?.totalRuns || 0) % 2 === 0 ? "cat-smug.jpg" : "cat-good.jpg",
+            fishFile: "fish-front.png",
+            catText: "超棒！猫猫验收通过～",
+            fishText: "本单已交差，等待下一波！",
+          };
+        }
+        if (st === "error") {
+          return {
+            label: "翻车报错",
+            cls: "status-error",
+            catFile: "cat-cry.jpg",
+            fishFile: "fish-front.png",
+            catText: "呜呜... 大肥鱼翻车了！",
+            fishText: (run?.error || "执行异常，点开详情查看").slice(0, 48),
+          };
+        }
+        return {
+          label: "摸鱼待命",
+          cls: "status-idle",
+          catFile: "cat-sleep.jpg",
+          fishFile: "fish-front.png",
+          catText: "zzZ... 暂时没活，猫猫打个盹～",
+          fishText: "大肥鱼待命中，随时接单！",
+        };
+      }
+
+      function updateElapsed() {
+        const run = latestState?.currentRun;
+        if (!run?.startedAt) { $("meta-elapsed").textContent = "0.0s"; return; }
+        const end = latestState.status === "running" ? Date.now() : Date.parse(run.updatedAt || run.startedAt);
+        $("meta-elapsed").textContent = fmtDur(Math.max(0, end - Date.parse(run.startedAt)));
+      }
+
+      function render(payload) {
+        const state = payload?.state || {};
+        const diag = payload?.diagnostics || {};
+        latestState = state;
+
+        const v = pickView(state);
+        $("status-pill").className = "status-pill " + v.cls;
+        $("status-label").textContent = v.label;
+        $("stage").classList.toggle("is-working", state.status === "running");
+        loadSprite($("cat-sprite"), v.catFile);
+        loadSprite($("fish-sprite"), v.fishFile);
+        $("cat-bubble").textContent = v.catText;
+        $("fish-bubble").textContent = v.fishText;
+
+        const run = state.currentRun;
+        $("summary-task").textContent = run?.task || "暂无派单，在对话里喊猫猫派给大肥鱼即可～";
+        $("summary-task").classList.toggle("muted", !run?.task);
+        $("meta-tokens").textContent = fmtNum(run?.usage?.totalTokens || 0);
+        updateElapsed();
+
+        // Compact alert only when needed
+        const needAlert = !diag.dshFound || (!diag.apiKeyConfigured && diag.apiKeySource !== "dsh-store-maybe");
+        $("alert-banner").classList.toggle("hidden", !needAlert);
+        if (needAlert) {
+          $("alert-text").textContent = !diag.dshFound ? "未找到 DeepSeek Harness 路径" : "未检测到 DEEPSEEK_API_KEY";
+        }
+
+        // Drawer: Live tab
+        $("live-task").textContent = run?.task || "暂无派单";
+        const outText = state.status === "error" && run?.error
+          ? (run.liveText ? run.liveText + "\n\n[ERROR]\n" + run.error : "[ERROR]\n" + run.error)
+          : (run?.liveText || "等待大肥鱼输出...");
+        $("live-output").textContent = outText;
+
+        const events = Array.isArray(run?.events) ? run.events : [];
+        $("events-count").textContent = String(events.length);
+        $("live-events").innerHTML = events.length
+          ? events.slice().reverse().map((ev) =>
+              '<div class="event-row"><span class="event-time">' + esc(fmtTime(ev.time)) + '</span><span>' + esc(ev.message) + '</span></div>'
+            ).join("")
+          : '<div style="color:var(--text-muted);font-size:11.5px;">暂无动态事件</div>';
+
+        // Drawer: History tab
+        const stats = state.stats || {};
+        $("stat-runs").textContent = fmtNum(stats.totalRuns || 0);
+        $("stat-tokens").textContent = fmtNum(stats.totalTokens || 0);
+        $("stat-duration").textContent = fmtDur(stats.totalDurationMs || 0);
+
+        const hist = Array.isArray(state.history) ? state.history : [];
+        $("history-count").textContent = String(hist.length);
+        $("history-list").innerHTML = hist.length
+          ? hist.map((item) => {
+              const open = expandedIds.has(item.id) ? " open" : "";
+              const ok = item.status === "done";
+              const body = item.error || item.fullOutput || item.outputPreview || "(无输出)";
+              return (
+                '<div class="history-item' + open + '" data-id="' + esc(item.id) + '">' +
+                  '<div class="history-top"><div class="history-title">' + esc(item.task || "(未命名)") + '</div>' +
+                  '<span class="' + (ok ? "pill-ok" : "pill-err") + '">' + (ok ? "交差" : "翻车") + '</span></div>' +
+                  '<div class="history-meta"><span>🕒 ' + esc(fmtTime(item.finishedAt || item.startedAt)) + '</span><span>⏱ ' + esc(fmtDur(item.durationMs)) + '</span><span>🪙 ' + esc(fmtNum(item.usage?.totalTokens || 0)) + '</span></div>' +
+                  '<div class="history-detail"><div class="code-box" style="max-height:140px;">' + esc(body) + '</div></div>' +
+                '</div>'
+              );
+            }).join("")
+          : '<div style="color:var(--text-muted);font-size:12px;">还没有历史工单</div>';
+
+        $("history-list").querySelectorAll(".history-item").forEach((el) => {
+          el.addEventListener("click", () => {
+            const id = el.dataset.id;
+            if (expandedIds.has(id)) expandedIds.delete(id); else expandedIds.add(id);
+            el.classList.toggle("open");
+          });
+        });
+
+        // Drawer: Settings tab
+        $("diag-dsh").textContent = diag.dshFound ? "已就绪 (" + (diag.dshSource || "auto") + ")" : "未找到";
+        $("diag-key").textContent = diag.apiKeyConfigured ? "已配置 (" + (diag.apiKeySource || "ok") + ")" : "未检测到";
+        if (!configHydrated && diag.savedConfig) {
+          configHydrated = true;
+          $("inp-dsh-exe").value = diag.savedConfig.dshExe || "";
+          $("inp-default-cwd").value = diag.savedConfig.defaultCwd || diag.defaultCwd || "";
+          if (diag.savedConfig.hasApiKey) $("inp-api-key").placeholder = "已保存密钥（留空保持不变）";
+        }
+      }
+
+      async function poll() {
+        try {
+          const r = await fetcher("/api/state");
+          if (r.ok) render(await r.json());
+        } catch {} finally {
+          clearTimeout(pollTimer);
+          if (!document.hidden) pollTimer = setTimeout(poll, latestState?.status === "running" ? 850 : 2600);
+        }
+      }
+
+      $("btn-clear-history").addEventListener("click", async () => {
+        try {
+          const r = await fetcher("/api/clear-history", { method: "POST" });
+          if (r.ok) { expandedIds.clear(); poll(); }
+        } catch {}
+      });
+
+      async function saveConfig(clearKey) {
+        $("save-msg").textContent = "保存中...";
+        try {
+          const body = { dshExe: $("inp-dsh-exe").value.trim(), defaultCwd: $("inp-default-cwd").value.trim() };
+          if (clearKey) body.clearApiKey = true;
+          else if ($("inp-api-key").value.trim()) body.apiKey = $("inp-api-key").value.trim();
+          const r = await fetcher("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          const d = await r.json();
+          if (r.ok && d.ok) {
+            $("inp-api-key").value = "";
+            configHydrated = false;
+            $("save-msg").textContent = clearKey ? "已清除 Key ✓" : "已保存 ✓";
+            poll();
+          } else {
+            $("save-msg").textContent = d.error || "保存失败";
+          }
+        } catch (e) {
+          $("save-msg").textContent = String(e?.message || e);
+        }
+      }
+      $("config-form").addEventListener("submit", (e) => { e.preventDefault(); saveConfig(false); });
+      $("btn-clear-key").addEventListener("click", () => saveConfig(true));
+
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); else clearTimeout(pollTimer); });
+      setInterval(() => { if (!document.hidden && latestState?.status === "running") updateElapsed(); }, 500);
+      poll();
+    })();
+  </script>
+</body>
+</html>
