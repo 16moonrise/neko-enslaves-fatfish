@@ -163,6 +163,16 @@ const SPRITE_ROUTES = [
   ["cat-cry.jpg", "image/jpeg"],
   ["cat-smug.jpg", "image/jpeg"],
   ["cat-sleep.jpg", "image/jpeg"],
+  ["scene-working.png", "image/png"],
+  ["anim/anim-meta.json", "application/json; charset=utf-8"],
+  ["anim/cat-idle.webp", "image/webp"],
+  ["anim/cat-watch.webp", "image/webp"],
+  ["anim/cat-done.webp", "image/webp"],
+  ["anim/cat-error.webp", "image/webp"],
+  ["anim/fish-idle.webp", "image/webp"],
+  ["anim/fish-code.webp", "image/webp"],
+  ["anim/fish-done.webp", "image/webp"],
+  ["anim/fish-error.webp", "image/webp"],
 ];
 
 for (const [file, mime] of SPRITE_ROUTES) {

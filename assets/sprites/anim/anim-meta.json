@@ -1,0 +1,74 @@
+{
+  "cat-idle": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "原地小憩沉眠"
+  },
+  "cat-watch": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "用蓬松紫色猫尾拍打地面"
+  },
+  "cat-done": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "工作状态-雀跃庆祝"
+  },
+  "cat-error": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "点击回应-傲娇生气"
+  },
+  "fish-idle": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "待机呼吸休闲"
+  },
+  "fish-code": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "写代码"
+  },
+  "fish-done": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "工作状态-雀跃庆祝"
+  },
+  "fish-error": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 59,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "工作状态-垂头叹气冒汗"
+  }
+}

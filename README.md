@@ -193,6 +193,12 @@ If auto-detection fails, point `DSH_EXE` at the DeepSeek Harness executable and 
 | The task times out | Increase `timeout_ms` for `deepseek_run`, or split the task into smaller pieces. |
 | The panel does not update | Make sure the Sidecar is loaded and the task was dispatched through `deepseek_run`; restart Antigravity if needed. |
 
+## Asset Attributions
+
+The animated WebP spritesheets in `assets/sprites/anim/` are sourced from [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets) (non-commercial use only):
+- `fish-*.webp` (`pets/dsh`): originally from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet), converted by `hunmer/aboutme-pets`.
+- `cat-*.webp` (`pets/gemini`): animated by `hunmer/aboutme-pets` based on character designs from [lokicorvus/crosspet](https://github.com/lokicorvus/crosspet) ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)).
+
 ## License
 
-MIT
+MIT (code only; animated sprite assets remain under their respective upstream non-commercial terms above).

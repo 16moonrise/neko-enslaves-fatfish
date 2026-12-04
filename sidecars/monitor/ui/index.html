@@ -26,6 +26,7 @@
       <div class="actor">
         <div id="cat-bubble" class="bubble bubble-cat">zzZ... 暂时没活，猫猫打个盹～</div>
         <div class="avatar-wrap avatar-cat">
+          <canvas id="cat-canvas" class="anim-canvas hidden" width="160" height="120"></canvas>
           <img id="cat-sprite" alt="Gemini 猫猫" />
         </div>
         <div class="actor-name">Gemini 猫猫</div>
@@ -39,6 +40,7 @@
       <div class="actor">
         <div id="fish-bubble" class="bubble bubble-fish">大肥鱼待命中，随时接单！</div>
         <div class="avatar-wrap avatar-fish">
+          <canvas id="fish-canvas" class="anim-canvas hidden" width="160" height="120"></canvas>
           <img id="fish-sprite" alt="DeepSeek 大肥鱼" />
         </div>
         <div class="actor-name">DeepSeek 大肥鱼</div>
@@ -195,6 +197,88 @@
         b.addEventListener("click", () => switchTab(b.dataset.tab));
       });
 
+      const animState = {
+        meta: null,
+        metaLoading: false,
+        sheets: new Map(),
+        slots: {
+          cat: { canvas: $("cat-canvas"), img: $("cat-sprite"), key: "", frame: 0 },
+          fish: { canvas: $("fish-canvas"), img: $("fish-sprite"), key: "", frame: 0 },
+        },
+      };
+
+      async function ensureAnimMeta() {
+        if (animState.meta || animState.metaLoading) return animState.meta;
+        animState.metaLoading = true;
+        try {
+          const r = await fetcher("/sprites/anim/anim-meta.json");
+          if (r.ok) animState.meta = await r.json();
+        } catch {} finally {
+          animState.metaLoading = false;
+        }
+        return animState.meta;
+      }
+
+      async function ensureSheet(key) {
+        if (animState.sheets.has(key)) return animState.sheets.get(key);
+        const p = (async () => {
+          const r = await fetcher("/sprites/anim/" + key + ".webp");
+          if (!r.ok) return null;
+          const url = URL.createObjectURL(await r.blob());
+          const img = new Image();
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+          return img;
+        })().catch(() => null);
+        animState.sheets.set(key, p);
+        return p;
+      }
+
+      async function setActorVisual(slotName, animKey, fallbackFile) {
+        const slot = animState.slots[slotName];
+        loadSprite(slot.img, fallbackFile);
+        const metaMap = await ensureAnimMeta();
+        if (!metaMap || !metaMap[animKey]) return;
+        if (slot.key !== animKey) {
+          slot.key = animKey;
+          slot.frame = 0;
+        }
+        const sheet = await ensureSheet(animKey);
+        if (sheet && slot.key === animKey) {
+          slot.canvas.classList.remove("hidden");
+          slot.img.classList.add("hidden");
+        }
+      }
+
+      let lastTick = 0;
+      function animLoop(ts) {
+        requestAnimationFrame(animLoop);
+        if (ts - lastTick < 1000 / 12) return;
+        lastTick = ts;
+        const metaMap = animState.meta;
+        if (!metaMap) return;
+        for (const slot of Object.values(animState.slots)) {
+          if (!slot.key || slot.canvas.classList.contains("hidden")) continue;
+          const m = metaMap[slot.key];
+          const p = animState.sheets.get(slot.key);
+          if (!m || !p || typeof p.then === "function") continue;
+          const ctx = slot.canvas.getContext("2d");
+          const col = slot.frame % m.columns;
+          const row = Math.floor(slot.frame / m.columns);
+          const sx = col * m.frameWidth + 90;
+          const sy = row * m.frameHeight + 10;
+          ctx.clearRect(0, 0, slot.canvas.width, slot.canvas.height);
+          ctx.drawImage(p, sx, sy, 460, 345, 0, 0, slot.canvas.width, slot.canvas.height);
+          slot.frame = (slot.frame + 1) % m.frameCount;
+        }
+      }
+      requestAnimationFrame(animLoop);
+      // Patch animLoop sheet resolution when promise settles
+      setInterval(() => {
+        for (const [k, v] of animState.sheets.entries()) {
+          if (v && typeof v.then === "function") v.then((img) => { if (img) animState.sheets.set(k, img); });
+        }
+      }, 400);
+
       async function loadSprite(imgEl, file) {
         if (!imgEl || imgEl.dataset.file === file) return;
         imgEl.dataset.file = file;
@@ -246,7 +330,7 @@
             finishing: ["cat-happy.jpg", "马上就要交差啦！", "整理最终结果中..."],
           };
           const [catFile, catText, fishText] = map[ph] || ["cat-please.jpg", "拜托啦~ 大肥鱼快干活！", "收到指令，热身中..."];
-          return { label: "正在打工", cls: "status-running", catFile, fishFile: "fish-side.png", catText, fishText };
+          return { label: "正在打工", cls: "status-running", catFile, fishFile: "fish-side.png", catAnim: "cat-watch", fishAnim: "fish-code", catText, fishText };
         }
         if (st === "done") {
           return {
@@ -254,6 +338,8 @@
             cls: "status-done",
             catFile: (state?.stats?.totalRuns || 0) % 2 === 0 ? "cat-smug.jpg" : "cat-good.jpg",
             fishFile: "fish-front.png",
+            catAnim: "cat-done",
+            fishAnim: "fish-done",
             catText: "超棒！猫猫验收通过～",
             fishText: "本单已交差，等待下一波！",
           };
@@ -264,6 +350,8 @@
             cls: "status-error",
             catFile: "cat-cry.jpg",
             fishFile: "fish-front.png",
+            catAnim: "cat-error",
+            fishAnim: "fish-error",
             catText: "呜呜... 大肥鱼翻车了！",
             fishText: (run?.error || "执行异常，点开详情查看").slice(0, 48),
           };
@@ -273,6 +361,8 @@
           cls: "status-idle",
           catFile: "cat-sleep.jpg",
           fishFile: "fish-front.png",
+          catAnim: "cat-idle",
+          fishAnim: "fish-idle",
           catText: "zzZ... 暂时没活，猫猫打个盹～",
           fishText: "大肥鱼待命中，随时接单！",
         };
@@ -294,8 +384,8 @@
         $("status-pill").className = "status-pill " + v.cls;
         $("status-label").textContent = v.label;
         $("stage").classList.toggle("is-working", state.status === "running");
-        loadSprite($("cat-sprite"), v.catFile);
-        loadSprite($("fish-sprite"), v.fishFile);
+        setActorVisual("cat", v.catAnim, v.catFile);
+        setActorVisual("fish", v.fishAnim, v.fishFile);
         $("cat-bubble").textContent = v.catText;
         $("fish-bubble").textContent = v.fishText;
 

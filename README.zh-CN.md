@@ -193,6 +193,12 @@ antigravity-deepseek-harness/
 | 任务执行超时 | 调大 `deepseek_run` 的 `timeout_ms`，或把任务拆小。 |
 | 面板没有更新 | 确认 Sidecar 已加载、任务确实通过 `deepseek_run` 发起；必要时重启 Antigravity。 |
 
+## 素材署名说明
+
+`assets/sprites/anim/` 中的透明 WebP 精灵图动作素材来自 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（**仅供非商业用途**）：
+- `fish-*.webp`（`pets/dsh`）：原始素材来自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，经 `hunmer/aboutme-pets` 转换为透明 WebP 精灵图。
+- `cat-*.webp`（`pets/gemini`）：动作素材由 `hunmer/aboutme-pets` 制作，基础角色形象来自 [lokicorvus/crosspet](https://github.com/lokicorvus/crosspet)（遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 署名-非商业性使用-相同方式共享）。
+
 ## License
 
-MIT
+MIT（仅限插件代码部分；上述动画素材仍遵循各自上游的非商用授权条款）。
