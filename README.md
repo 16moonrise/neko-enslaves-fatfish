@@ -2,7 +2,13 @@
 
 > The cat dispatches; the big fat fish does the work. Antigravity makes the decisions, while your local DeepSeek Harness handles the grunt work.
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文完整文档](README.zh-CN.md)
+
+<p align="center">
+  <img src="assets/preview-pet.jpg" alt="Neko &amp; FatFish Desktop Pet Preview" width="380" />
+</p>
+
+> **中文简介**：`neko-enslaves-fatfish`（猫猫奴役大肥鱼）是一个零第三方依赖的 Google Antigravity 插件，通过标准 MCP 协议把写单测、提取、局部编码等体力活外包给本机 **DeepSeek Harness (`dsh`)**。内置 **12fps 透明动态 Sidecar 监视器** + **Windows 原生透明置顶桌面宠物（🐾 一键召唤，支持拖拽与 1x/1.5x/2x 缩放）** + **Antigravity 生命周期钩子联动**：平时两只一起闭眼呼呼大睡（`zZZ`），猫猫干活时自己醒来敲代码，派单给大肥鱼时瞬间把鱼鱼惊醒开工，交差庆祝 8 秒后双双回去睡觉！完整中文说明见 [README.zh-CN.md](README.zh-CN.md)。
 
 ## What This Is
 
@@ -16,7 +22,7 @@ In short: Antigravity stays the brain, the big fat fish takes on code generation
 | --- | --- |
 | **100% compliant, zero intrusion** | Does not modify the official `app.asar`, inject CDP, or extract/reverse-proxy Antigravity OAuth tokens. Fully compliant with Google Antigravity's official plugin and MCP specifications. |
 | **Ready out of the box** | Automatically locates the local DeepSeek Harness installation via the `DSH_EXE` environment variable, Desktop/Start Menu shortcuts, common install directories, macOS Applications, and PATH. |
-| **Real-time streaming work monitor** | The right-side Native Sidecar panel follows `dsh --json` in real time: task status (idle / working / done / error), live output preview, token usage, and a run history (“work ledger”). Default workspace and API key can be configured directly in the panel. |
+| **Real-time streaming work monitor & Desktop Pet** | The right-side Native Sidecar panel renders 12fps transparent animated WebP sprites and tracks `dsh --json` in real time. On Windows, click **🐾 桌宠** to summon a frameless, always-on-top, draggable Desktop Pet (1x / 1.5x / 2x) synced via `hooks.json` (`PreInvocation` / `PreToolUse` / `Stop`): both sleep peacefully (`zZZ`) when idle, the cat wakes up to code when Antigravity works, and the fish jolts awake when dispatched! |
 | **Built-in `deepseek-worker` skill** | Teaches Antigravity to delegate the right kind of grunt work—code generation, unit tests, initial long-text triage—to DeepSeek Harness. |
 
 ## How It Works

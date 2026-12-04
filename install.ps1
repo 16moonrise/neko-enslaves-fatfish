@@ -58,7 +58,7 @@ if (-not (Test-Path $InstallDir)) {
   New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 }
 
-$copyFiles = @("plugin.json", "mcp_config.json", "README.md", "README.zh-CN.md", "LICENSE")
+$copyFiles = @("plugin.json", "mcp_config.json", "hooks.json", "README.md", "README.zh-CN.md", "LICENSE")
 foreach ($file in $copyFiles) {
   $src = Join-Path $SourceDir $file
   if (Test-Path $src) {
@@ -66,7 +66,7 @@ foreach ($file in $copyFiles) {
   }
 }
 
-$copyDirs = @("assets", "mcp", "sidecars", "skills")
+$copyDirs = @("assets", "mcp", "scripts", "sidecars", "skills")
 foreach ($dir in $copyDirs) {
   $src = Join-Path $SourceDir $dir
   if (Test-Path $src) {

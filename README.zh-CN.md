@@ -4,6 +4,10 @@
 
 **简体中文** | [English](README.md)
 
+<p align="center">
+  <img src="assets/preview-pet.jpg" alt="猫猫与大肥鱼桌面宠物预览" width="380" />
+</p>
+
 ## 这是什么
 
 一个**零第三方依赖**的 Google Antigravity 插件：无需 `npm install`，插件自身只使用 **Node.js 20+ 标准库**。它通过标准 **MCP** 协议，把 Antigravity 与本机 **DeepSeek Harness**（`dsh --profile headless --json`）桥接起来，并附带一个可爱卡通气泡风格的右侧实时监控面板：Native Sidecar **「大肥鱼打工监视器」**。
@@ -16,7 +20,7 @@
 | --- | --- |
 | **100% 合规零侵入** | 不修改官方 `app.asar`，不注入 CDP，不提取或反代 Antigravity OAuth Token，完全符合 Google Antigravity 官方插件与 MCP 规范。 |
 | **开盖即食自动探测** | 自动查找本机 DeepSeek Harness 安装路径：环境变量 `DSH_EXE`、桌面/开始菜单快捷方式、常见安装目录、macOS Applications、PATH。 |
-| **实时流式打工监视器** | 右侧 Native Sidecar 面板通过 `dsh --json` 实时追踪任务状态（摸鱼待命 / 正在打工 / 交差完成 / 报错）、实时输出预览、Token 消耗统计、历史打工账单，并支持在面板内配置默认工作区与 API Key。 |
+| **实时动态监视器 + 透明桌面宠物** | 右侧 Native Sidecar 面板内置 12fps 透明 WebP 精灵图动画，实时追踪 `dsh --json` 输出、Token 消耗与历史账单。Windows 下点击顶栏 **「🐾 桌宠」** 可一键召唤无边框透明置顶桌面宠物（支持鼠标拖拽、右键隐藏气泡与 1x/1.5x/2x 缩放），并结合 `hooks.json` 实时联动：平时一起闭眼睡觉（`zZZ`），猫猫干活时独自醒来敲代码，派活给鱼鱼时瞬间把鱼鱼惊醒开工，交差庆祝 8 秒后双双自动回睡！ |
 | **内置 `deepseek-worker` Skill** | 教 Antigravity 自动把代码生成、单元测试、长文本初筛等体力活合理外包给 DeepSeek Harness。 |
 
 ## 怎么运转

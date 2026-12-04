@@ -6,7 +6,9 @@
     "frameCount": 120,
     "fps": 12,
     "sourcePet": "gemini",
-    "sourceAction": "原地小憩沉眠"
+    "sourceAction": "原地小憩沉眠",
+    "loopStart": 32,
+    "loopEnd": 82
   },
   "cat-watch": {
     "frameWidth": 640,
@@ -70,5 +72,115 @@
     "fps": 12,
     "sourcePet": "dsh",
     "sourceAction": "工作状态-垂头叹气冒汗"
+  },
+  "cat-yawn": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "哈欠连天"
+  },
+  "cat-hum": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "悠闲哼歌"
+  },
+  "cat-pace": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "工作状态-原地踱步张望"
+  },
+  "cat-token": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "吃Token"
+  },
+  "fish-doze": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 180,
+    "fps": 12,
+    "sourcePet": "dsh1",
+    "sourceAction": "站着晃神打瞌睡"
+  },
+  "fish-stretch": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "超大伸懒腰"
+  },
+  "fish-overtime": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 360,
+    "fps": 12,
+    "sourcePet": "dsh1",
+    "sourceAction": "工作加班"
+  },
+  "fish-think": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "工作状态-思考冒泡"
+  },
+  "cat-wake": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "打瞌睡被惊醒"
+  },
+  "fish-sleep": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "原地小憩沉眠",
+    "loopStart": 32,
+    "loopEnd": 88
+  },
+  "fish-wake": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "dsh",
+    "sourceAction": "打瞌睡被惊醒"
+  },
+  "cat-code": {
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "frameCount": 120,
+    "fps": 12,
+    "sourcePet": "gemini",
+    "sourceAction": "写代码"
   }
 }

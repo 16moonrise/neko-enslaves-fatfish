@@ -15,6 +15,7 @@
         <span id="status-label">摸鱼待命</span>
       </div>
       <div class="icon-actions">
+        <button id="btn-pet" class="icon-btn" title="召唤 / 收起桌面宠物">🐾 桌宠</button>
         <button id="btn-theme" class="icon-btn" title="切换深浅色">🌙</button>
         <button id="btn-open-history" class="icon-btn" title="打工账单">📋 账单</button>
         <button id="btn-open-settings" class="icon-btn" title="环境与设置">⚙️</button>
@@ -197,13 +198,33 @@
         b.addEventListener("click", () => switchTab(b.dataset.tab));
       });
 
+      async function syncPetBtn() {
+        try {
+          const r = await fetcher("/api/pet/status");
+          if (!r.ok) return;
+          const j = await r.json();
+          $("btn-pet").classList.toggle("hidden", !j.supported);
+          $("btn-pet").classList.toggle("is-active", Boolean(j.running));
+        } catch {}
+      }
+      $("btn-pet").addEventListener("click", async () => {
+        try {
+          const r = await fetcher("/api/pet/toggle", { method: "POST" });
+          if (r.ok) {
+            const j = await r.json();
+            $("btn-pet").classList.toggle("is-active", Boolean(j.running));
+          }
+        } catch {}
+      });
+      syncPetBtn();
+
       const animState = {
         meta: null,
         metaLoading: false,
         sheets: new Map(),
         slots: {
-          cat: { canvas: $("cat-canvas"), img: $("cat-sprite"), key: "", frame: 0 },
-          fish: { canvas: $("fish-canvas"), img: $("fish-sprite"), key: "", frame: 0 },
+          cat: { canvas: $("cat-canvas"), img: $("cat-sprite"), key: "", frame: 0, dir: 1 },
+          fish: { canvas: $("fish-canvas"), img: $("fish-sprite"), key: "", frame: 0, dir: 1 },
         },
       };
 
@@ -240,7 +261,8 @@
         if (!metaMap || !metaMap[animKey]) return;
         if (slot.key !== animKey) {
           slot.key = animKey;
-          slot.frame = 0;
+          slot.frame = metaMap[animKey].loopStart ?? 0;
+          slot.dir = 1;
         }
         const sheet = await ensureSheet(animKey);
         if (sheet && slot.key === animKey) {
@@ -250,14 +272,18 @@
       }
 
       let lastTick = 0;
+      let animTickCount = 0;
       function animLoop(ts) {
         requestAnimationFrame(animLoop);
         if (ts - lastTick < 1000 / 12) return;
         lastTick = ts;
+        animTickCount++;
         const metaMap = animState.meta;
         if (!metaMap) return;
         for (const slot of Object.values(animState.slots)) {
           if (!slot.key || slot.canvas.classList.contains("hidden")) continue;
+          const isSleep = slot.key === "cat-idle" || slot.key === "fish-sleep";
+          if (isSleep && animTickCount % 2 !== 0) continue;
           const m = metaMap[slot.key];
           const p = animState.sheets.get(slot.key);
           if (!m || !p || typeof p.then === "function") continue;
@@ -268,7 +294,13 @@
           const sy = row * m.frameHeight + 10;
           ctx.clearRect(0, 0, slot.canvas.width, slot.canvas.height);
           ctx.drawImage(p, sx, sy, 460, 345, 0, 0, slot.canvas.width, slot.canvas.height);
-          slot.frame = (slot.frame + 1) % m.frameCount;
+          if (m.loopStart != null && m.loopEnd != null && m.loopEnd > m.loopStart) {
+            slot.frame += slot.dir;
+            if (slot.frame >= m.loopEnd) { slot.frame = m.loopEnd; slot.dir = -1; }
+            else if (slot.frame <= m.loopStart) { slot.frame = m.loopStart; slot.dir = 1; }
+          } else {
+            slot.frame = (slot.frame + 1) % m.frameCount;
+          }
         }
       }
       requestAnimationFrame(animLoop);
@@ -317,11 +349,31 @@
         return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
       };
 
-      function pickView(state) {
-        const st = state?.status || "idle";
+      function pickView(state, catState) {
+        let st = state?.status || "idle";
         const run = state?.currentRun;
         const ph = run?.phase || "idle";
+        const slot = Math.floor(Date.now() / 10000) % 3;
+        if (st === "done" || st === "error") {
+          const doneAt = Date.parse(run?.finishedAt || state?.updatedAt || "");
+          if (Number.isFinite(doneAt) && (Date.now() - doneAt) > 8000) {
+            st = "idle";
+          }
+        }
         if (st === "running") {
+          const isWaking = ph === "connected" || (run?.startedAt && (Date.now() - Date.parse(run.startedAt)) < 4500);
+          if (isWaking) {
+            return {
+              label: "惊醒开工",
+              cls: "status-running",
+              catFile: "cat-please.jpg",
+              fishFile: "fish-side.png",
+              catAnim: "cat-wake",
+              fishAnim: "fish-wake",
+              catText: "喵？！来活了！快醒醒！",
+              fishText: "呜哇！收到指令，马上开机！",
+            };
+          }
           const map = {
             connected: ["cat-please.jpg", "大肥鱼已就位，猫猫盯着呢～", "已进工作区，准备开工！"],
             thinking: ["cat-think.jpg", "喵？大肥鱼在动脑子...", "第 " + (run?.turn || 1) + " 轮思考中..."],
@@ -330,7 +382,9 @@
             finishing: ["cat-happy.jpg", "马上就要交差啦！", "整理最终结果中..."],
           };
           const [catFile, catText, fishText] = map[ph] || ["cat-please.jpg", "拜托啦~ 大肥鱼快干活！", "收到指令，热身中..."];
-          return { label: "正在打工", cls: "status-running", catFile, fishFile: "fish-side.png", catAnim: "cat-watch", fishAnim: "fish-code", catText, fishText };
+          const catAnims = ["cat-watch", "cat-pace", "cat-token"];
+          const fishAnims = ph === "thinking" ? ["fish-think", "fish-code", "fish-overtime"] : ["fish-code", "fish-overtime", "fish-think"];
+          return { label: "正在打工", cls: "status-running", catFile, fishFile: "fish-side.png", catAnim: catAnims[slot], fishAnim: fishAnims[slot], catText, fishText };
         }
         if (st === "done") {
           return {
@@ -356,15 +410,28 @@
             fishText: (run?.error || "执行异常，点开详情查看").slice(0, 48),
           };
         }
+        if (catState?.status === "working") {
+          const catWorkPool = ["cat-code", "cat-token", "cat-pace"];
+          return {
+            label: "猫猫干活中",
+            cls: "status-running",
+            catFile: "cat-happy.jpg",
+            fishFile: "fish-front.png",
+            catAnim: catWorkPool[slot],
+            fishAnim: "fish-sleep",
+            catText: catState.phase === "tool" ? "猫猫正在操作工具～" : "猫猫正在认真思考干活～",
+            fishText: "zzZ... 鱼鱼还在呼呼大睡～",
+          };
+        }
         return {
           label: "摸鱼待命",
           cls: "status-idle",
           catFile: "cat-sleep.jpg",
           fishFile: "fish-front.png",
           catAnim: "cat-idle",
-          fishAnim: "fish-idle",
-          catText: "zzZ... 暂时没活，猫猫打个盹～",
-          fishText: "大肥鱼待命中，随时接单！",
+          fishAnim: "fish-sleep",
+          catText: "zzZ... 暂时没活，猫猫睡觉中～",
+          fishText: "zzZ... 大肥鱼也在呼呼大睡～",
         };
       }
 
@@ -377,10 +444,11 @@
 
       function render(payload) {
         const state = payload?.state || {};
+        const catState = payload?.catState || { status: "idle" };
         const diag = payload?.diagnostics || {};
         latestState = state;
 
-        const v = pickView(state);
+        const v = pickView(state, catState);
         $("status-pill").className = "status-pill " + v.cls;
         $("status-label").textContent = v.label;
         $("stage").classList.toggle("is-working", state.status === "running");

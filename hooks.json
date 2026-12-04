@@ -1,0 +1,25 @@
+{
+  "cat-activity-monitor": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node scripts/cat-state-hook.mjs working",
+        "timeout": 3
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "node scripts/cat-state-hook.mjs tool",
+        "timeout": 3
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node scripts/cat-state-hook.mjs idle",
+        "timeout": 3
+      }
+    ]
+  }
+}

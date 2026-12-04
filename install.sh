@@ -57,13 +57,13 @@ mkdir -p "$(dirname "$INSTALL_DIR")" "$DATA_DIR"
 rm -rf "$INSTALL_DIR"
 mkdir -p "$INSTALL_DIR"
 
-for file in plugin.json mcp_config.json README.md README.zh-CN.md; do
+for file in plugin.json mcp_config.json hooks.json README.md README.zh-CN.md LICENSE; do
   if [ -f "$SOURCE_DIR/$file" ]; then
     cp "$SOURCE_DIR/$file" "$INSTALL_DIR/$file"
   fi
 done
 
-for dir in assets mcp sidecars skills; do
+for dir in assets mcp scripts sidecars skills; do
   if [ -d "$SOURCE_DIR/$dir" ]; then
     cp -R "$SOURCE_DIR/$dir" "$INSTALL_DIR/$dir"
   fi

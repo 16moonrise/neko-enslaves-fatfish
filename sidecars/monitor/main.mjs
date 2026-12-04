@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,6 +85,25 @@ app.api(
   "GET"
 );
 
+function readCatState() {
+  const p = path.join(DATA_DIR, "cat-state.json");
+  try {
+    if (existsSync(p)) {
+      const obj = JSON.parse(readFileSync(p, "utf8"));
+      if (obj.status === "working" && obj.updatedAt) {
+        const age = Date.now() - Date.parse(obj.updatedAt);
+        if (Number.isFinite(age) && age > 120000) {
+          return { status: "idle", phase: "idle", updatedAt: obj.updatedAt };
+        }
+      }
+      return obj;
+    }
+  } catch {
+    // ignore
+  }
+  return { status: "idle", phase: "idle" };
+}
+
 app.api(
   "/api/state",
   () => {
@@ -91,6 +111,7 @@ app.api(
       ok: true,
       now: new Date().toISOString(),
       state: readState(),
+      catState: readCatState(),
       diagnostics: getDiagnostics(),
     };
     return new Response(JSON.stringify(payload), {
@@ -153,6 +174,67 @@ app.api(
   "POST"
 );
 
+const PET_PID_PATH = path.join(DATA_DIR, "pet.pid");
+const PET_SCRIPT_PATH = path.join(__dirname, "pet.ps1");
+
+function getPetPid() {
+  try {
+    if (!existsSync(PET_PID_PATH)) return 0;
+    const pid = Number.parseInt(readFileSync(PET_PID_PATH, "utf8").trim(), 10);
+    if (!pid || Number.isNaN(pid)) return 0;
+    process.kill(pid, 0);
+    return pid;
+  } catch {
+    return 0;
+  }
+}
+
+app.api(
+  "/api/pet/status",
+  () =>
+    new Response(
+      JSON.stringify({ supported: process.platform === "win32", running: getPetPid() > 0 }),
+      { status: 200, contentType: "application/json; charset=utf-8", headers: NO_STORE }
+    ),
+  "GET"
+);
+
+app.api(
+  "/api/pet/toggle",
+  () => {
+    if (process.platform !== "win32") {
+      return new Response(JSON.stringify({ ok: false, supported: false, running: false }), {
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        headers: NO_STORE,
+      });
+    }
+    const existing = getPetPid();
+    if (existing > 0) {
+      try { process.kill(existing); } catch {}
+      try { if (existsSync(PET_PID_PATH)) unlinkSync(PET_PID_PATH); } catch {}
+      return new Response(JSON.stringify({ ok: true, supported: true, running: false }), {
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        headers: NO_STORE,
+      });
+    }
+    const animDir = path.join(SPRITES_DIR, "anim");
+    const child = spawn(
+      "powershell.exe",
+      ["-STA", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PET_SCRIPT_PATH, "-SpritesDir", animDir, "-DataDir", DATA_DIR],
+      { stdio: "ignore", windowsHide: true }
+    );
+    child.unref();
+    return new Response(JSON.stringify({ ok: true, supported: true, running: true }), {
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      headers: NO_STORE,
+    });
+  },
+  "POST"
+);
+
 const SPRITE_ROUTES = [
   ["fish-front.png", "image/png"],
   ["fish-side.png", "image/png"],
@@ -173,6 +255,18 @@ const SPRITE_ROUTES = [
   ["anim/fish-code.webp", "image/webp"],
   ["anim/fish-done.webp", "image/webp"],
   ["anim/fish-error.webp", "image/webp"],
+  ["anim/cat-yawn.webp", "image/webp"],
+  ["anim/cat-hum.webp", "image/webp"],
+  ["anim/cat-pace.webp", "image/webp"],
+  ["anim/cat-token.webp", "image/webp"],
+  ["anim/fish-doze.webp", "image/webp"],
+  ["anim/fish-stretch.webp", "image/webp"],
+  ["anim/fish-overtime.webp", "image/webp"],
+  ["anim/fish-think.webp", "image/webp"],
+  ["anim/cat-wake.webp", "image/webp"],
+  ["anim/fish-sleep.webp", "image/webp"],
+  ["anim/fish-wake.webp", "image/webp"],
+  ["anim/cat-code.webp", "image/webp"],
 ];
 
 for (const [file, mime] of SPRITE_ROUTES) {

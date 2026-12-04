@@ -103,6 +103,11 @@ html, body {
   gap: 4px;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
+.icon-btn.is-active {
+  border-color: var(--cat);
+  background: var(--cat-soft);
+  color: var(--text);
+}
 .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
 
 /* Compact Hero Stage */
