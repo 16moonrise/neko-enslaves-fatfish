@@ -5,7 +5,8 @@
 **简体中文** | [English](README.md)
 
 <p align="center">
-  <img src="assets/preview-pet.jpg" alt="猫猫与大肥鱼桌面宠物预览" width="380" />
+  <img src="assets/preview-pet.jpg" alt="猫猫与大肥鱼睡觉预览" width="320" />
+  <img src="assets/preview-pet-working.jpg" alt="猫猫思考与大肥鱼睡觉预览" width="320" />
 </p>
 
 ## 这是什么
