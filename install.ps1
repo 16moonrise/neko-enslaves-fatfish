@@ -66,7 +66,7 @@ foreach ($file in $copyFiles) {
   }
 }
 
-$copyDirs = @("assets", "mcp", "scripts", "sidecars", "skills")
+$copyDirs = @("assets", "mcp", "rules", "scripts", "sidecars", "skills")
 foreach ($dir in $copyDirs) {
   $src = Join-Path $SourceDir $dir
   if (Test-Path $src) {

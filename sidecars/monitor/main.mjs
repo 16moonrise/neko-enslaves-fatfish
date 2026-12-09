@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -227,6 +227,58 @@ app.api(
     );
     child.unref();
     return new Response(JSON.stringify({ ok: true, supported: true, running: true }), {
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      headers: NO_STORE,
+    });
+  },
+  "POST"
+);
+
+const TOPMOST_SCRIPT_PATH = path.join(__dirname, "topmost.ps1");
+
+function runTopmost(action) {
+  if (process.platform !== "win32") {
+    return Promise.resolve({ ok: false, supported: false, topmost: false });
+  }
+  return new Promise((resolve) => {
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", TOPMOST_SCRIPT_PATH, "-Action", action],
+      { windowsHide: true, timeout: 5000 },
+      (err, stdout) => {
+        if (err) {
+          resolve({ ok: false, supported: true, topmost: false, error: err.message });
+          return;
+        }
+        try {
+          resolve(JSON.parse(String(stdout || "").trim()));
+        } catch {
+          resolve({ ok: false, supported: true, topmost: false });
+        }
+      }
+    );
+  });
+}
+
+app.api(
+  "/api/window/topmost",
+  async () => {
+    const res = await runTopmost("status");
+    return new Response(JSON.stringify(res), {
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      headers: NO_STORE,
+    });
+  },
+  "GET"
+);
+
+app.api(
+  "/api/window/topmost",
+  async () => {
+    const res = await runTopmost("toggle");
+    return new Response(JSON.stringify(res), {
       status: 200,
       contentType: "application/json; charset=utf-8",
       headers: NO_STORE,

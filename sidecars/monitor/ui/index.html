@@ -15,6 +15,7 @@
         <span id="status-label">摸鱼待命</span>
       </div>
       <div class="icon-actions">
+        <button id="btn-topmost" class="icon-btn" title="置顶 / 取消置顶 Antigravity 窗口">📌 置顶</button>
         <button id="btn-pet" class="icon-btn" title="召唤 / 收起桌面宠物">🐾 桌宠</button>
         <button id="btn-theme" class="icon-btn" title="切换深浅色">🌙</button>
         <button id="btn-open-history" class="icon-btn" title="打工账单">📋 账单</button>
@@ -217,6 +218,26 @@
         } catch {}
       });
       syncPetBtn();
+
+      async function syncTopmostBtn() {
+        try {
+          const r = await fetcher("/api/window/topmost");
+          if (!r.ok) return;
+          const j = await r.json();
+          $("btn-topmost").classList.toggle("hidden", !j.supported);
+          $("btn-topmost").classList.toggle("is-active", Boolean(j.topmost));
+        } catch {}
+      }
+      $("btn-topmost").addEventListener("click", async () => {
+        try {
+          const r = await fetcher("/api/window/topmost", { method: "POST" });
+          if (r.ok) {
+            const j = await r.json();
+            $("btn-topmost").classList.toggle("is-active", Boolean(j.topmost));
+          }
+        } catch {}
+      });
+      syncTopmostBtn();
 
       const animState = {
         meta: null,

@@ -63,7 +63,7 @@ for file in plugin.json mcp_config.json hooks.json README.md README.zh-CN.md LIC
   fi
 done
 
-for dir in assets mcp scripts sidecars skills; do
+for dir in assets mcp rules scripts sidecars skills; do
   if [ -d "$SOURCE_DIR/$dir" ]; then
     cp -R "$SOURCE_DIR/$dir" "$INSTALL_DIR/$dir"
   fi
